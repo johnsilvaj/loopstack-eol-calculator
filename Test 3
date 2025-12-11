@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Loopstack Materials Intelligence – Circular Twin EoL Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      /* Core palette */
+      --color-bg: #020617;
+      --color-bg-soft: #02091f;
+      --color-bg-card: rgba(15, 23, 42, 0.8);
+      --color-bg-card-soft: rgba(15, 23, 42, 0.7);
+      --color-primary: #2563eb;
+      --color-primary-soft: #3b82f6;
+      --color-primary-bright: #60a5fa;
+      --color-accent: #22d3ee;
+      --color-accent-soft: #a5f3fc;
+      --color-text: #e5e7eb;
+      --color-text-soft: #9ca3af;
+      --color-border-subtle: rgba(148, 163, 184, 0.35);
+      --color-error: #f97373;
+      --radius-card: 18px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 24px 60px rgba(15, 23, 42, 0.65);
+      --shadow-soft-hover: 0 32px 70px rgba(15, 23, 42, 0.8);
+      --transition-fast: 180ms ease-out;
+      --transition-med: 260ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: radial-gradient(circle at top, #02091f 0, #020617 40%, #020617 100%);
+      color: var(--color-text);
+      min-height: 100%;
+    }
+
+    body {
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--color-accent-soft);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Background liquid blobs */
+    .background-blobs {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 999px;
+      filter: blur(80px);
+      opacity: 0.55;
+      mix-blend-mode: screen;
+      animation: floatBlob 32s ease-in-out infinite alternate;
+    }
+
+    .blob-1 {
+      top: -80px;
+      left: -60px;
+      background: radial-gradient(circle, #1d4ed8 0%, transparent 65%);
+    }
+
+    .blob-2 {
+      top: 40%;
+      right: -120px;
+      background: radial-gradient(circle, #38bdf8 0%, transparent 65%);
+      animation-delay: 6s;
+    }
+
+    .blob-3 {
+      bottom: -120px;
+      left: 30%;
+      background: radial-gradient(circle, #4f46e5 0%, transparent 65%);
+      animation-delay: 12s;
+    }
+
+    @keyframes floatBlob {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(40px, -40px, 0) scale(1.05);
+      }
+      100% {
+        transform: translate3d(-40px, 40px, 0) scale(0.98);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    /* Layout */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(22px);
+      background: linear-gradient(to bottom, rgba(2, 6, 23, 0.96), rgba(2, 6, 23, 0.85));
+      border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem 0.6rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 20% 20%, #a5f3fc 0%, #22d3ee 30%, #1d4ed8 70%, #020617 100%);
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.5), 0 16px 45px rgba(15, 23, 42, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 24%;
+      border-radius: 24px;
+      border: 2px solid rgba(15, 23, 42, 0.6);
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.8);
+    }
+
+    .brand-mark-symbol {
+      width: 14px;
+      height: 14px;
+      border-radius: 40%;
+      border: 2px solid rgba(15, 23, 42, 0.9);
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.4), 0 0 12px rgba(59, 130, 246, 0.6);
+      background: radial-gradient(circle at 30% 30%, rgba(248, 250, 252, 0.9), rgba(148, 163, 184, 0.1));
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .brand-subtitle {
+      font-size: 0.82rem;
+      color: var(--color-text-soft);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+    }
+
+    .beta-pill {
+      border-radius: var(--radius-pill);
+      padding: 0.16rem 0.65rem;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.4), rgba(15, 23, 42, 0.8));
+      font-weight: 500;
+    }
+
+    .header-right span {
+      opacity: 0.85;
+    }
+
+    .tab-bar {
+      border-top: 1px solid rgba(15, 23, 42, 0.4);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.7);
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.95));
+      backdrop-filter: blur(20px);
+    }
+
+    .tab-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.4rem 1.5rem 0.6rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .tab {
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid transparent;
+      font-size: 0.82rem;
+      color: var(--color-text-soft);
+      background: rgba(15, 23, 42, 0.8);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .tab span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    .tab.active span.dot {
+      background: var(--color-accent-soft);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+
+    .tab.active {
+      background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.4), rgba(15, 23, 42, 0.96));
+      color: #f9fafb;
+      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.8);
+      transform: translateY(-1px);
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 1.5rem auto 2.5rem;
+      padding: 0 1.5rem 3rem;
+    }
+
+    section {
+      display: none;
+    }
+
+    section.active-tab {
+      display: block;
+      animation: fadeInSoft 280ms ease-out;
+    }
+
+    @keyframes fadeInSoft {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Cards and containers */
+    .grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    @media (min-width: 960px) {
+      .grid-2 {
+        grid-template-columns: 1.4fr 1fr;
+      }
+      .grid-3 {
+        grid-template-columns: 2fr 1.3fr;
+      }
+    }
+
+    .card {
+      border-radius: var(--radius-card);
+      padding: 1.1rem 1.2rem;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(17, 24, 39, 0.9));
+      border: 1px solid var(--color-border-subtle);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(22px);
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition-med), box-shadow var(--transition-med), border-color var(--transition-med), background var(--transition-med);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.14), transparent 55%);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .card:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: var(--shadow-soft-hover);
+      border-color: rgba(148, 163, 184, 0.7);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.96));
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.7rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--color-text-soft);
+    }
+
+    .card-body {
+      position: relative;
+      z-index: 1;
+    }
+
+    .pill {
+      border-radius: var(--radius-pill);
+      padding: 0.16rem 0.65rem;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.8));
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.9);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.5);
+    }
+
+    .pill-value {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    /* Forms */
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--color-text-soft);
+      margin-bottom: 0.25rem;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.8);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.9));
+      color: var(--color-text);
+      padding: 0.45rem 0.85rem;
+      font-size: 0.85rem;
+      outline: none;
+      appearance: none;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.7);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+    }
+
+    input::placeholder {
+      color: rgba(148, 163, 184, 0.55);
+    }
+
+    select {
+      padding-right: 1.8rem;
+      background-image:
+          linear-gradient(45deg, transparent 50%, rgba(148, 163, 184, 0.8) 50%),
+          linear-gradient(135deg, rgba(148, 163, 184, 0.8) 50%, transparent 50%);
+      background-position:
+          calc(100% - 14px) 50%,
+          calc(100% - 9px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--color-primary-bright);
+      box-shadow:
+        0 0 0 1px rgba(37, 99, 235, 0.8),
+        0 0 0 6px rgba(37, 99, 235, 0.35);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.96));
+      transform: translateY(-1px);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 720px) {
+      .input-row-4 {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.1fr) auto;
+      }
+    }
+
+    .field-group-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+      margin-top: 0.5rem;
+    }
+
+    .field-group-inline > div {
+      flex: 1 1 120px;
+    }
+
+    .field-group-inline .button {
+      flex: 0 0 auto;
+    }
+
+    .advanced-toggle {
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+
+    .advanced-fields {
+      margin-top: 0.6rem;
+      padding-top: 0.55rem;
+      border-top: 1px dashed rgba(75, 85, 99, 0.9);
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.6rem;
+    }
+
+    .advanced-fields.active {
+      display: grid;
+      animation: fadeInSoft 200ms ease-out;
+    }
+
+    /* Buttons */
+    .button {
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      padding: 0.5rem 1.15rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition:
+        background var(--transition-med),
+        color var(--transition-med),
+        border-color var(--transition-med),
+        box-shadow var(--transition-med),
+        transform var(--transition-med);
+      background: linear-gradient(135deg, rgba(31, 41, 55, 0.96), rgba(15, 23, 42, 0.98));
+      color: #e5e7eb;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.8);
+    }
+
+    .button-primary {
+      background: radial-gradient(circle at 20% 0, var(--color-primary-bright), var(--color-primary));
+      border-color: rgba(96, 165, 250, 0.85);
+      box-shadow:
+        0 0 0 1px rgba(37, 99, 235, 0.7),
+        0 18px 40px rgba(37, 99, 235, 0.7);
+    }
+
+    .button-primary:hover {
+      background: radial-gradient(circle at 20% 0, var(--color-primary-bright), #1d4ed8);
+      transform: translateY(-1.5px) scale(1.01);
+      box-shadow:
+        0 0 0 1px rgba(37, 99, 235, 0.85),
+        0 20px 55px rgba(30, 64, 175, 0.9);
+    }
+
+    .button-ghost {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.96));
+      border-color: rgba(55, 65, 81, 0.95);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.8);
+      color: var(--color-text-soft);
+    }
+
+    .button-ghost:hover {
+      border-color: rgba(148, 163, 184, 0.9);
+      color: #e5e7eb;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.9);
+    }
+
+    .button-sm {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+    }
+
+    .button-danger {
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.95), rgba(127, 29, 29, 0.96));
+      border-color: rgba(248, 113, 113, 0.9);
+      box-shadow:
+        0 0 0 1px rgba(127, 29, 29, 0.9),
+        0 10px 25px rgba(127, 29, 29, 0.9);
+    }
+
+    .button-danger:hover {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.98), rgba(185, 28, 28, 0.98));
+      transform: translateY(-1px);
+    }
+
+    .button [data-icon] {
+      font-size: 0.95rem;
+    }
+
+    /* Messages */
+    .inline-message {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--color-text-soft);
+    }
+
+    .inline-message.error {
+      color: var(--color-error);
+    }
+
+    .inline-message.success {
+      color: #6ee7b7;
+    }
+
+    /* Component list */
+    .components-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+    }
+
+    .component-card {
+      border-radius: 14px;
+      padding: 0.55rem 0.7rem;
+      background: radial-gradient(circle at top left, rgba(30, 64, 175, 0.32), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.83rem;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.7);
+      animation: componentIn 220ms ease-out;
+    }
+
+    @keyframes componentIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .component-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .component-title {
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    .component-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+    }
+
+    .tag {
+      border-radius: 999px;
+      padding: 0.05rem 0.5rem;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      font-size: 0.75rem;
+      color: var(--color-text-soft);
+    }
+
+    .tag-custom {
+      border-color: rgba(56, 189, 248, 0.9);
+      color: var(--color-accent-soft);
+    }
+
+    .component-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      align-items: flex-end;
+    }
+
+    .component-quantity {
+      font-size: 0.8rem;
+      color: var(--color-text);
+    }
+
+    /* Report section */
+    .report-layout {
+      display: grid;
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+
+    @media (min-width: 980px) {
+      .report-layout {
+        grid-template-columns: 2.1fr 1.1fr;
+      }
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .kpi-card {
+      border-radius: 14px;
+      padding: 0.6rem 0.7rem;
+      background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.18), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(37, 99, 235, 0.6);
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-text-soft);
+    }
+
+    .kpi-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+    }
+
+    .progress-bar {
+      margin-top: 0.5rem;
+      border-radius: 999px;
+      height: 6px;
+      background: linear-gradient(to right, rgba(31, 41, 55, 0.95), rgba(15, 23, 42, 0.96));
+      overflow: hidden;
+      border: 1px solid rgba(37, 99, 235, 0.55);
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #22d3ee, #3b82f6, #6366f1);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+      transition: width 900ms ease-out;
+    }
+
+    .summary-text {
+      font-size: 0.86rem;
+      color: var(--color-text-soft);
+      margin-top: 0.5rem;
+    }
+
+    .summary-text p {
+      margin: 0.2rem 0;
+    }
+
+    .report-footer {
+      margin-top: 0.8rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed rgba(75, 85, 99, 0.85);
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+    }
+
+    .disclaimer {
+      font-size: 0.75rem;
+      color: var(--color-text-soft);
+    }
+
+    .insights-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .insights-content {
+      font-size: 0.85rem;
+      color: var(--color-text-soft);
+      margin-top: 0.4rem;
+    }
+
+    .insight-badge {
+      border-radius: var(--radius-pill);
+      padding: 0.15rem 0.55rem;
+      border: 1px solid rgba(56, 189, 248, 0.9);
+      font-size: 0.76rem;
+      color: var(--color-accent-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .insight-badge span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.95);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.4);
+    }
+
+    .insights-footnote {
+      font-size: 0.75rem;
+      color: var(--color-text-soft);
+      margin-top: 0.7rem;
+      border-top: 1px dashed rgba(55, 65, 81, 1);
+      padding-top: 0.45rem;
+    }
+
+    /* Tables for data explorer */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 0.5rem;
+      align-items: center;
+    }
+
+    .table-wrapper {
+      border-radius: 16px;
+      border: 1px solid rgba(55, 65, 81, 0.95);
+      background: radial-gradient(circle at top left, rgba(30, 64, 175, 0.22), rgba(15, 23, 42, 0.97));
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.9);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      max-height: 320px;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.85) rgba(15, 23, 42, 0.9);
+    }
+
+    .table-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .table-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.8);
+      border-radius: 999px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      min-width: 100%;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.97));
+      z-index: 1;
+    }
+
+    th, td {
+      padding: 0.4rem 0.5rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.95);
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--color-text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      font-size: 0.75rem;
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    tbody tr:nth-child(odd) {
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    tbody tr:hover {
+      background: radial-gradient(circle at left, rgba(37, 99, 235, 0.26), rgba(15, 23, 42, 0.98));
+    }
+
+    td.align-right {
+      text-align: right;
+    }
+
+    .label-ref {
+      border-radius: 999px;
+      padding: 0.1rem 0.5rem;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      font-size: 0.74rem;
+      color: var(--color-text-soft);
+    }
+
+    .label-custom {
+      border-color: rgba(56, 189, 248, 0.9);
+      color: var(--color-accent-soft);
+    }
+
+    .inline-form {
+      margin-top: 0.6rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed rgba(75, 85, 99, 0.9);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem;
+      align-items: flex-end;
+    }
+
+    /* Projects tab */
+    .project-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+    }
+
+    .project-card {
+      border-radius: 14px;
+      padding: 0.6rem 0.75rem;
+      background: radial-gradient(circle at top left, rgba(30, 64, 175, 0.22), rgba(15, 23, 42, 0.97));
+      border: 1px solid rgba(55, 65, 81, 0.95);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.83rem;
+    }
+
+    .project-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .project-name {
+      font-weight: 500;
+    }
+
+    .project-meta {
+      font-size: 0.78rem;
+      color: var(--color-text-soft);
+    }
+
+    /* Footer */
+    .page-footer {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 1.5rem 2rem;
+      font-size: 0.75rem;
+      color: var(--color-text-soft);
+      opacity: 0.85;
+    }
+
+    .page-footer hr {
+      border: none;
+      border-top: 1px solid rgba(31, 41, 55, 0.95);
+      margin-bottom: 0.7rem;
+    }
+
+    /* Print styles */
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      header,
+      .tab-bar,
+      #tab-calculator .card:nth-of-type(1),
+      #tab-calculator .card:nth-of-type(2),
+      #tab-calculator .card:nth-of-type(3),
+      #tab-calculator .card:nth-of-type(4),
+      #tab-data,
+      #tab-projects,
+      .page-footer,
+      .background-blobs {
+        display: none !important;
+      }
+      #report-section {
+        display: block !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        border: none !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      #report-section * {
+        background: transparent !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="background-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">
+          <div class="brand-mark-symbol"></div>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Loopstack Materials Intelligence</div>
+          <div class="brand-subtitle">Circular Twin EoL Calculator prototype</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="beta-pill">Prototype build</div>
+        <span>All values indicative only</span>
+      </div>
+    </div>
+    <nav class="tab-bar">
+      <div class="tab-inner">
+        <button class="tab active" data-tab="tab-calculator">
+          <span class="dot"></span>
+          Circular Twin Calculator
+        </button>
+        <button class="tab" data-tab="tab-data">
+          <span class="dot"></span>
+          Data Explorer
+        </button>
+        <button class="tab" data-tab="tab-projects">
+          <span class="dot"></span>
+          Projects
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Circular Twin Calculator -->
+    <section id="tab-calculator" class="active-tab">
+      <div class="grid grid-2">
+        <!-- Assembly header card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Assembly definition</div>
+              <div class="card-subtitle">Name, location context, and circularity overview</div>
+            </div>
+            <div class="pill" id="circularity-pill">
+              <span class="pill-dot"></span>
+              <span>Circularity index</span>
+              <span class="pill-value" id="circularity-pill-value">Not yet calculated</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="input-row" style="gap:0.75rem;">
+              <div>
+                <label for="assembly-name">Assembly name</label>
+                <input id="assembly-name" type="text" placeholder="Example: Timber curtain wall type A">
+              </div>
+              <div>
+                <label for="assembly-region">Region context</label>
+                <select id="assembly-region">
+                  <option value="EU (average)">EU (average)</option>
+                  <option value="Germany">Germany</option>
+                  <option value="France">France</option>
+                  <option value="United Kingdom">United Kingdom</option>
+                  <option value="United States">United States</option>
+                  <option value="Canada">Canada</option>
+                  <option value="China">China</option>
+                  <option value="India">India</option>
+                  <option value="Australia">Australia</option>
+                  <option value="GCC">GCC</option>
+                </select>
+              </div>
+            </div>
+            <div class="inline-message" style="margin-top:0.55rem;">
+              Define at least one component below, then run the circular report. This prototype uses simplified, illustrative calculations only.
+            </div>
+          </div>
+        </div>
+
+        <!-- Save assembly -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Assembly lifecycle</div>
+              <div class="card-subtitle">Save and reuse assemblies for scenario exploration</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <p style="font-size:0.84rem;color:var(--color-text-soft);margin-top:0;">
+              Use this panel to keep the current assembly as a simple project and reload it later in this session.
+            </p>
+            <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;">
+              <button id="save-assembly-btn" class="button button-ghost">
+                <span data-icon>●</span>
+                Save current assembly
+              </button>
+              <span id="save-assembly-status" class="inline-message"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component input card -->
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Component setup</div>
+            <div class="card-subtitle">Select material, connection, and quantity per component</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="field-group-inline">
+            <div>
+              <label for="component-material">Material (type to search)</label>
+              <select id="component-material"></select>
+            </div>
+            <div>
+              <label for="component-connection">Connection method</label>
+              <select id="component-connection"></select>
+            </div>
+            <div>
+              <label for="component-quantity">Quantity (m² or units)</label>
+              <input id="component-quantity" type="number" min="0" step="0.01" placeholder="e.g. 12.5">
+            </div>
+            <div class="button">
+              <button id="add-component-btn" class="button button-primary">
+                <span data-icon>＋</span>
+                Add component
+              </button>
+            </div>
+          </div>
+          <div class="advanced-toggle" id="advanced-toggle">
+            Advanced: override density, price, recyclability, or reusability for this component
+          </div>
+          <div class="advanced-fields" id="advanced-fields">
+            <div>
+              <label for="override-density">Override density (kg/m³)</label>
+              <input id="override-density" type="number" min="0" step="1" placeholder="Leave empty to use reference">
+            </div>
+            <div>
+              <label for="override-price">Override price (EUR/kg)</label>
+              <input id="override-price" type="number" min="0" step="0.01" placeholder="Leave empty to use reference">
+            </div>
+            <div>
+              <label for="override-recyclability">Override recyclability (1–10)</label>
+              <input id="override-recyclability" type="number" min="1" max="10" step="1" placeholder="Leave empty to use reference">
+            </div>
+            <div>
+              <label for="override-reusability">Override reusability factor (0–1)</label>
+              <input id="override-reusability" type="number" min="0" max="1" step="0.05" placeholder="Leave empty to use connection value">
+            </div>
+          </div>
+          <div id="component-error" class="inline-message error" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Components list -->
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Assembly components</div>
+            <div class="card-subtitle">Each row represents a material and connection in the assembly</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="components-list" class="components-list"></div>
+          <div id="components-empty" class="inline-message">
+            No components added yet. Define your first component above.
+          </div>
+        </div>
+      </div>
+
+      <!-- Generate report and results -->
+      <div class="card" style="margin-top:1rem;" id="report-section">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Circular report</div>
+            <div class="card-subtitle">End-of-life value and disassembly indicators</div>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <button id="generate-report-btn" class="button button-primary">
+              <span data-icon>▶</span>
+              Generate circular report
+            </button>
+            <button id="print-report-btn" class="button button-ghost button-sm">
+              <span data-icon>⧉</span>
+              Print report (PDF)
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="report-error" class="inline-message error" style="display:none;"></div>
+          <div id="report-content" style="margin-top:0.6rem;">
+            <div class="report-layout">
+              <div>
+                <div class="kpi-strip">
+                  <div class="kpi-card">
+                    <div class="kpi-label">EoL material value</div>
+                    <div class="kpi-value" id="kpi-eol-value">EUR 0</div>
+                    <div class="kpi-sub">Illustrative estimated recovery value</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-label">Disassembly score</div>
+                    <div class="kpi-value" id="kpi-disassembly-score">0.0 / 10</div>
+                    <div class="progress-bar">
+                      <div class="progress-bar-fill" id="disassembly-progress"></div>
+                    </div>
+                    <div class="kpi-sub">Higher scores indicate more reversible connections</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-label">Assembly composition</div>
+                    <div class="kpi-value" id="kpi-components-count">0 components</div>
+                    <div class="kpi-sub" id="kpi-materials-count">0 unique materials</div>
+                  </div>
+                </div>
+
+                <div class="card" style="padding:0.7rem 0.75rem;margin-top:0.5rem;">
+                  <div class="card-header" style="margin-bottom:0.4rem;">
+                    <div>
+                      <div class="card-title" style="font-size:0.85rem;text-transform:none;letter-spacing:0;">
+                        EoL value by material (illustrative)
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <canvas id="eol-chart" height="150"></canvas>
+                    <div class="summary-text" id="summary-text">
+                      <p>Run a circular report to see a breakdown of indicative end-of-life value and a narrative summary of disassembly potential.</p>
+                    </div>
+                    <div class="report-footer">
+                      <div class="disclaimer">
+                        All numeric values in this prototype are indicative only and not based on live external datasets. Do not use for real design or contractual decisions.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="card insights-card">
+                  <div>
+                    <div class="card-header">
+                      <div>
+                        <div class="card-title">AI insights (prototype)</div>
+                        <div class="card-subtitle">Rule-based explanations prepared for future AI integration</div>
+                      </div>
+                      <div class="insight-badge">
+                        <span class="dot"></span>
+                        AI ready
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="insights-content" id="insights-content">
+                        The current version uses deterministic rules to generate short explanations from the calculated scores. In a full implementation this panel would be served by an AI model that can interpret assemblies, compare scenarios, and propose design tweaks for higher circularity.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="insights-footnote">
+                    This panel is structured so that its content can be swapped with AI-generated responses in a future release without changing the surrounding layout.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Explorer -->
+    <section id="tab-data">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Materials dataset</div>
+              <div class="card-subtitle">Reference and custom materials used in the calculator</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-controls">
+              <div style="flex:1 1 160px;">
+                <label for="materials-search">Search materials</label>
+                <input id="materials-search" type="text" placeholder="Filter by name or category">
+              </div>
+              <div style="flex:0 0 160px;">
+                <label for="materials-category-filter">Filter by category</label>
+                <select id="materials-category-filter">
+                  <option value="">All categories</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th class="align-right">Density (kg/m³)</th>
+                      <th class="align-right">Price (EUR/kg)</th>
+                      <th class="align-right">Recyclability (1–10)</th>
+                      <th>Source</th>
+                      <th>Type</th>
+                    </tr>
+                  </thead>
+                  <tbody id="materials-table-body">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="inline-form" id="materials-inline-form">
+              <div>
+                <label for="custom-material-name">Name</label>
+                <input id="custom-material-name" type="text" placeholder="Custom material name">
+              </div>
+              <div>
+                <label for="custom-material-category">Category</label>
+                <input id="custom-material-category" type="text" placeholder="e.g. Timber, Insulation">
+              </div>
+              <div>
+                <label for="custom-material-density">Density (kg/m³)</label>
+                <input id="custom-material-density" type="number" min="0" step="1">
+              </div>
+              <div>
+                <label for="custom-material-price">Price (EUR/kg)</label>
+                <input id="custom-material-price" type="number" min="0" step="0.01">
+              </div>
+              <div>
+                <label for="custom-material-recyclability">Recyclability (1–10)</label>
+                <input id="custom-material-recyclability" type="number" min="1" max="10" step="1">
+              </div>
+              <div>
+                <button id="add-custom-material-btn" class="button button-ghost button-sm" style="width:100%;">
+                  Add custom material
+                </button>
+              </div>
+            </div>
+            <div class="inline-message" style="margin-top:0.6rem;">
+              All numeric values in this prototype are indicative only and not based on live external datasets. Do not use for real design or contractual decisions.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Connections dataset</div>
+              <div class="card-subtitle">Reusability factors for different connection techniques</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-controls">
+              <div style="flex:1 1 160px;">
+                <label for="connections-search">Search connections</label>
+                <input id="connections-search" type="text" placeholder="Filter by name or category">
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th class="align-right">Reusability factor (0–1)</th>
+                      <th>Source</th>
+                      <th>Type</th>
+                    </tr>
+                  </thead>
+                  <tbody id="connections-table-body">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="inline-form">
+              <div>
+                <label for="custom-connection-name">Name</label>
+                <input id="custom-connection-name" type="text" placeholder="Custom connection name">
+              </div>
+              <div>
+                <label for="custom-connection-category">Category</label>
+                <input id="custom-connection-category" type="text" placeholder="e.g. Mechanical, Adhesive">
+              </div>
+              <div>
+                <label for="custom-connection-reusability">Reusability factor (0–1)</label>
+                <input id="custom-connection-reusability" type="number" min="0" max="1" step="0.05">
+              </div>
+              <div>
+                <button id="add-custom-connection-btn" class="button button-ghost button-sm" style="width:100%;">
+                  Add custom connection
+                </button>
+              </div>
+            </div>
+            <div class="inline-message" style="margin-top:0.6rem;">
+              All numeric values in this prototype are indicative only and not based on live external datasets. Do not use for real design or contractual decisions.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section id="tab-projects">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Projects in this session</div>
+            <div class="card-subtitle">List of assemblies saved during the current browser session</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="projects-list" class="project-list"></div>
+          <div id="projects-empty" class="inline-message">
+            No projects saved yet. Define an assembly in the Circular Twin Calculator tab and use the Save current assembly button to add it here.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <hr>
+    <div>
+      All numeric values and scores in this prototype are illustrative only and not based on live external datasets. They must not be used for real design, certification, or contractual decisions.
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Data model
+
+      const referenceMaterials = [
+        { id: "mat_concrete_c25", name: "Concrete C25/30 (ordinary)", category: "Concrete", density_kg_m3: 2350, price_eur_kg: 0.10, recyclability_score: 4, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_concrete_c35", name: "Concrete C35/45 (reinforced)", category: "Concrete", density_kg_m3: 2450, price_eur_kg: 0.12, recyclability_score: 4, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_steel_rebar", name: "Reinforcing steel bar", category: "Metals", density_kg_m3: 7850, price_eur_kg: 0.85, recyclability_score: 9, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_structural_steel", name: "Structural steel (profile)", category: "Metals", density_kg_m3: 7850, price_eur_kg: 1.10, recyclability_score: 9, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_aluminium_extruded", name: "Aluminium extruded profile", category: "Metals", density_kg_m3: 2700, price_eur_kg: 2.40, recyclability_score: 9, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_glass_float", name: "Float glass (single glazing)", category: "Glass", density_kg_m3: 2500, price_eur_kg: 0.50, recyclability_score: 8, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_glass_insulating_unit", name: "Insulating glass unit (double)", category: "Glass", density_kg_m3: 2400, price_eur_kg: 0.75, recyclability_score: 7, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_brick_solid", name: "Clay brick (solid)", category: "Masonry", density_kg_m3: 1800, price_eur_kg: 0.20, recyclability_score: 3, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_brick_hollow", name: "Clay block (hollow)", category: "Masonry", density_kg_m3: 1400, price_eur_kg: 0.18, recyclability_score: 3, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_gypsum_board_std", name: "Gypsum board (standard)", category: "Finishes", density_kg_m3: 800, price_eur_kg: 0.35, recyclability_score: 6, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_gypsum_board_moisture", name: "Gypsum board (moisture resistant)", category: "Finishes", density_kg_m3: 850, price_eur_kg: 0.40, recyclability_score: 5, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_timber_sawn", name: "Sawn softwood (structural)", category: "Timber", density_kg_m3: 470, price_eur_kg: 0.45, recyclability_score: 8, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_timber_clt", name: "Cross laminated timber panel", category: "Timber", density_kg_m3: 480, price_eur_kg: 0.55, recyclability_score: 8, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_plywood", name: "Plywood panel", category: "Timber", density_kg_m3: 600, price_eur_kg: 0.60, recyclability_score: 7, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_mineral_wool", name: "Mineral wool insulation (glass)", category: "Insulation", density_kg_m3: 45, price_eur_kg: 1.20, recyclability_score: 5, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_rock_wool", name: "Mineral wool insulation (rock)", category: "Insulation", density_kg_m3: 70, price_eur_kg: 1.10, recyclability_score: 5, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_eps", name: "Expanded polystyrene insulation (EPS)", category: "Insulation", density_kg_m3: 25, price_eur_kg: 1.50, recyclability_score: 4, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_pur_pir", name: "PUR/PIR rigid foam insulation", category: "Insulation", density_kg_m3: 32, price_eur_kg: 2.10, recyclability_score: 3, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_pvc_floor", name: "PVC resilient floor covering", category: "Plastics", density_kg_m3: 1500, price_eur_kg: 2.20, recyclability_score: 3, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_hdpe_membrane", name: "HDPE waterproofing membrane", category: "Plastics", density_kg_m3: 940, price_eur_kg: 1.90, recyclability_score: 6, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "mat_cement_mortar", name: "Cementitious mortar (render)", category: "Finishes", density_kg_m3: 1900, price_eur_kg: 0.16, recyclability_score: 3, source: "Reference dataset (example only)", origin: "reference" }
+      ];
+
+      const referenceConnections = [
+        { id: "conn_screw_self_tapping", name: "Self-tapping screw", category: "Mechanical", reusability_factor: 0.9, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_bolt_nut", name: "Bolt and nut assembly", category: "Mechanical", reusability_factor: 0.95, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_wood_screw", name: "Wood screw", category: "Mechanical", reusability_factor: 0.88, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_clip_hidden", name: "Hidden facade clip", category: "Mechanical", reusability_factor: 0.8, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_bracket_mech", name: "Adjustable metal bracket", category: "Mechanical", reusability_factor: 0.85, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_clamp_pipe", name: "Pipe clamp", category: "Mechanical", reusability_factor: 0.9, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_adhesive_general", name: "Construction adhesive (general)", category: "Adhesive/Bonded", reusability_factor: 0.15, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_adhesive_panel", name: "Panel adhesive", category: "Adhesive/Bonded", reusability_factor: 0.2, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_tape_double_sided", name: "Double-sided mounting tape", category: "Adhesive/Bonded", reusability_factor: 0.4, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_tape_flashing", name: "Flashing tape", category: "Adhesive/Bonded", reusability_factor: 0.35, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_weld_steel", name: "Steel weld", category: "Welded", reusability_factor: 0.1, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_weld_spot", name: "Spot weld", category: "Welded", reusability_factor: 0.05, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_mortar_joint", name: "Cement mortar joint", category: "Mortar/Grout", reusability_factor: 0.1, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_thin_bed_mortar", name: "Thin-bed adhesive mortar", category: "Mortar/Grout", reusability_factor: 0.12, source: "Reference dataset (example only)", origin: "reference" },
+        { id: "conn_grout_anchor", name: "Grouted anchor", category: "Mortar/Grout", reusability_factor: 0.08, source: "Reference dataset (example only)", origin: "reference" }
+      ];
+
+      const customMaterials = [];
+      const customConnections = [];
+      let currentComponents = [];
+      const savedAssemblies = [];
+      let lastAssemblyResult = null;
+      let eolChartInstance = null;
+
+      // Utility functions
+
+      function generateId(prefix) {
+        return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(16).slice(2);
+      }
+
+      function findMaterialById(id) {
+        return customMaterials.concat(referenceMaterials).find(m => m.id === id) || null;
+      }
+
+      function findConnectionById(id) {
+        return customConnections.concat(referenceConnections).find(c => c.id === id) || null;
+      }
+
+      function deepCopy(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      // Tabs
+
+      function setupTabs() {
+        const tabs = document.querySelectorAll(".tab");
+        tabs.forEach(tab => {
+          tab.addEventListener("click", () => {
+            const targetId = tab.getAttribute("data-tab");
+            if (!targetId) return;
+            tabs.forEach(t => t.classList.remove("active"));
+            document.querySelectorAll("main section").forEach(sec => sec.classList.remove("active-tab"));
+            tab.classList.add("active");
+            const targetSection = document.getElementById(targetId);
+            if (targetSection) targetSection.classList.add("active-tab");
+          });
+        });
+      }
+
+      // Material and connection selectors
+
+      function populateMaterialSelect() {
+        const select = document.getElementById("component-material");
+        select.innerHTML = "";
+        const allMaterials = referenceMaterials.concat(customMaterials);
+
+        if (referenceMaterials.length) {
+          const optGroupRef = document.createElement("optgroup");
+          optGroupRef.label = "Reference materials";
+          referenceMaterials.forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = m.id;
+            opt.textContent = m.name + " (" + m.category + ")";
+            optGroupRef.appendChild(opt);
+          });
+          select.appendChild(optGroupRef);
+        }
+
+        if (customMaterials.length) {
+          const optGroupCustom = document.createElement("optgroup");
+          optGroupCustom.label = "Custom materials";
+          customMaterials.forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = m.id;
+            opt.textContent = m.name + " (" + m.category + ")";
+            optGroupCustom.appendChild(opt);
+          });
+          select.appendChild(optGroupCustom);
+        }
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Select a material";
+        placeholder.disabled = true;
+        placeholder.selected = true;
+        select.insertBefore(placeholder, select.firstChild);
+
+        // Update category filter options in data explorer
+        const categoryFilter = document.getElementById("materials-category-filter");
+        const categories = Array.from(new Set(allMaterials.map(m => m.category))).sort();
+        const currentValue = categoryFilter.value;
+        categoryFilter.innerHTML = "<option value=\"\">All categories</option>";
+        categories.forEach(cat => {
+          const opt = document.createElement("option");
+          opt.value = cat;
+          opt.textContent = cat;
+          categoryFilter.appendChild(opt);
+        });
+        if (currentValue) categoryFilter.value = currentValue;
+      }
+
+      function populateConnectionSelect() {
+        const select = document.getElementById("component-connection");
+        select.innerHTML = "";
+
+        if (referenceConnections.length) {
+          const optGroupRef = document.createElement("optgroup");
+          optGroupRef.label = "Reference connections";
+          referenceConnections.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c.id;
+            opt.textContent = c.name + " (" + c.category + ")";
+            optGroupRef.appendChild(opt);
+          });
+          select.appendChild(optGroupRef);
+        }
+
+        if (customConnections.length) {
+          const optGroupCustom = document.createElement("optgroup");
+          optGroupCustom.label = "Custom connections";
+          customConnections.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c.id;
+            opt.textContent = c.name + " (" + c.category + ")";
+            optGroupCustom.appendChild(opt);
+          });
+          select.appendChild(optGroupCustom);
+        }
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Select a connection method";
+        placeholder.disabled = true;
+        placeholder.selected = true;
+        select.insertBefore(placeholder, select.firstChild);
+      }
+
+      // Components list rendering
+
+      function renderComponents() {
+        const list = document.getElementById("components-list");
+        const empty = document.getElementById("components-empty");
+        list.innerHTML = "";
+
+        if (!currentComponents.length) {
+          empty.style.display = "block";
+          return;
+        }
+
+        empty.style.display = "none";
+
+        currentComponents.forEach(comp => {
+          const material = findMaterialById(comp.materialId);
+          const connection = findConnectionById(comp.connectionId);
+
+          const card = document.createElement("div");
+          card.className = "component-card";
+
+          const main = document.createElement("div");
+          main.className = "component-main";
+
+          const title = document.createElement("div");
+          title.className = "component-title";
+          title.textContent = material ? material.name : "Unknown material";
+
+          const meta = document.createElement("div");
+          meta.className = "component-meta";
+
+          const catSpan = document.createElement("span");
+          catSpan.textContent = material ? material.category : "No category";
+          meta.appendChild(catSpan);
+
+          const connSpan = document.createElement("span");
+          connSpan.textContent = connection ? connection.name : "No connection";
+          meta.appendChild(connSpan);
+
+          const originSpan = document.createElement("span");
+          originSpan.className = "tag " + (comp.origin === "user-custom" ? "tag-custom" : "");
+          originSpan.textContent = comp.origin === "user-custom" ? "Custom data" : "Reference data";
+          meta.appendChild(originSpan);
+
+          main.appendChild(title);
+          main.appendChild(meta);
+
+          const actions = document.createElement("div");
+          actions.className = "component-actions";
+
+          const qty = document.createElement("div");
+          qty.className = "component-quantity";
+          qty.textContent = (comp.quantity || 0) + " m² / units";
+          actions.appendChild(qty);
+
+          const removeBtn = document.createElement("button");
+          removeBtn.className = "button button-danger button-sm btn-remove-component";
+          removeBtn.textContent = "Remove";
+          removeBtn.setAttribute("data-id", comp.id);
+          actions.appendChild(removeBtn);
+
+          card.appendChild(main);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+      }
+
+      function setupComponentRemoval() {
+        const list = document.getElementById("components-list");
+        list.addEventListener("click", (event) => {
+          const target = event.target;
+          if (target.classList.contains("btn-remove-component")) {
+            const id = target.getAttribute("data-id");
+            if (!id) return;
+            currentComponents = currentComponents.filter(c => c.id !== id);
+            renderComponents();
+          }
+        });
+      }
+
+      // Component creation
+
+      function addComponentFromInputs() {
+        const matSelect = document.getElementById("component-material");
+        const connSelect = document.getElementById("component-connection");
+        const qtyInput = document.getElementById("component-quantity");
+        const errEl = document.getElementById("component-error");
+
+        const overrideDensity = document.getElementById("override-density");
+        const overridePrice = document.getElementById("override-price");
+        const overrideRecyclability = document.getElementById("override-recyclability");
+        const overrideReusability = document.getElementById("override-reusability");
+
+        const materialId = matSelect.value || "";
+        const connectionId = connSelect.value || "";
+        const quantity = parseFloat(qtyInput.value);
+
+        const errors = [];
+        if (!materialId) errors.push("Select a material.");
+        if (!connectionId) errors.push("Select a connection method.");
+        if (!(quantity > 0)) errors.push("Enter a quantity greater than zero.");
+
+        if (errors.length) {
+          errEl.textContent = errors.join(" ");
+          errEl.style.display = "block";
+          return;
+        }
+
+        errEl.style.display = "none";
+
+        const overrides = {};
+        if (overrideDensity.value.trim() !== "") {
+          const v = parseFloat(overrideDensity.value);
+          if (v > 0) overrides.density_kg_m3 = v;
+        }
+        if (overridePrice.value.trim() !== "") {
+          const v = parseFloat(overridePrice.value);
+          if (v >= 0) overrides.price_eur_kg = v;
+        }
+        if (overrideRecyclability.value.trim() !== "") {
+          const v = parseFloat(overrideRecyclability.value);
+          if (v >= 1 && v <= 10) overrides.recyclability_score = v;
+        }
+        if (overrideReusability.value.trim() !== "") {
+          const v = parseFloat(overrideReusability.value);
+          if (v >= 0 && v <= 1) overrides.reusability_factor = v;
+        }
+
+        const origin =
+          customMaterials.some(m => m.id === materialId) ||
+          customConnections.some(c => c.id === connectionId)
+            ? "user-custom"
+            : "reference";
+
+        const component = {
+          id: generateId("comp"),
+          materialId,
+          connectionId,
+          quantity,
+          origin,
+          overrides: Object.keys(overrides).length ? overrides : null
+        };
+
+        currentComponents.push(component);
+        renderComponents();
+
+        // reset inputs
+        matSelect.value = "";
+        connSelect.value = "";
+        qtyInput.value = "";
+        overrideDensity.value = "";
+        overridePrice.value = "";
+        overrideRecyclability.value = "";
+        overrideReusability.value = "";
+      }
+
+      function setupAdvancedToggle() {
+        const toggle = document.getElementById("advanced-toggle");
+        const fields = document.getElementById("advanced-fields");
+        toggle.addEventListener("click", () => {
+          fields.classList.toggle("active");
+        });
+      }
+
+      // Calculations
+
+      function calculateAssembly(components) {
+        let totalEolValue = 0;
+        let totalReusability = 0;
+        let reusabilityCount = 0;
+        const perMaterialValue = {};
+        const usedMaterialIds = new Set();
+
+        components.forEach(comp => {
+          const material = findMaterialById(comp.materialId);
+          const connection = findConnectionById(comp.connectionId);
+          if (!material || !connection) return;
+
+          const overrides = comp.overrides || {};
+
+          const effDensity = typeof overrides.density_kg_m3 === "number"
+            ? overrides.density_kg_m3
+            : material.density_kg_m3;
+
+          const effPrice = typeof overrides.price_eur_kg === "number"
+            ? overrides.price_eur_kg
+            : material.price_eur_kg;
+
+          const effRecyclability = typeof overrides.recyclability_score === "number"
+            ? overrides.recyclability_score
+            : material.recyclability_score;
+
+          const effReusability = typeof overrides.reusability_factor === "number"
+            ? overrides.reusability_factor
+            : connection.reusability_factor;
+
+          const massKg = effDensity * (comp.quantity || 0);
+          const eolValue = massKg * effPrice * (effRecyclability / 10) * effReusability;
+
+          totalEolValue += eolValue;
+          totalReusability += effReusability;
+          reusabilityCount += 1;
+
+          const key = material.name;
+          perMaterialValue[key] = (perMaterialValue[key] || 0) + eolValue;
+          usedMaterialIds.add(material.id);
+        });
+
+        const avgReusability = reusabilityCount ? (totalReusability / reusabilityCount) : 0;
+        const disassemblyScore = avgReusability * 10;
+
+        // Simple synthetic circularity index combining disassembly and EoL value
+        let salvageIndex = 0;
+        if (totalEolValue > 0) {
+          salvageIndex = Math.log10(totalEolValue + 1) * 2;
+        }
+        if (salvageIndex > 10) salvageIndex = 10;
+        const circularityIndex = 0.7 * disassemblyScore / 1 + 0.3 * salvageIndex;
+        const boundedCircularity = Math.max(0, Math.min(10, circularityIndex));
+
+        return {
+          totalEolValue,
+          disassemblyScore,
+          circularityIndex: boundedCircularity,
+          perMaterialValue,
+          componentsCount: components.length,
+          materialsCount: usedMaterialIds.size
+        };
+      }
+
+      // Report rendering
+
+      function animateValue(element, start, end, duration, formatter) {
+        const startTime = performance.now();
+        function frame(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+          const value = start + (end - start) * t;
+          element.textContent = formatter ? formatter(value) : value.toFixed(0);
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function formatCurrency(value) {
+        return "EUR " + value.toLocaleString("en-US", { maximumFractionDigits: 0 });
+      }
+
+      function renderReport(result) {
+        lastAssemblyResult = result;
+
+        const kpiEol = document.getElementById("kpi-eol-value");
+        const kpiDisassembly = document.getElementById("kpi-disassembly-score");
+        const kpiComponents = document.getElementById("kpi-components-count");
+        const kpiMaterials = document.getElementById("kpi-materials-count");
+
+        const prevEol = 0;
+        const prevDisassembly = 0;
+
+        animateValue(kpiEol, prevEol, result.totalEolValue, 900, (v) => formatCurrency(Math.round(v)));
+        animateValue(kpiDisassembly, prevDisassembly, result.disassemblyScore, 900, (v) => v.toFixed(1) + " / 10");
+
+        kpiComponents.textContent = result.componentsCount + (result.componentsCount === 1 ? " component" : " components");
+        kpiMaterials.textContent = result.materialsCount + (result.materialsCount === 1 ? " unique material" : " unique materials");
+
+        // Progress bar for disassembly
+        const disassemblyProgress = document.getElementById("disassembly-progress");
+        const disassemblyPercent = Math.max(0, Math.min(100, (result.disassemblyScore / 10) * 100));
+        disassemblyProgress.style.width = disassemblyPercent + "%";
+
+        // Circularity pill
+        const pillValue = document.getElementById("circularity-pill-value");
+        pillValue.textContent = result.circularityIndex.toFixed(1) + " / 10";
+
+        // Chart data
+        renderEolChart(result.perMaterialValue);
+
+        // Summary
+        renderSummaryText(result);
+
+        // AI insights
+        renderInsights(result);
+      }
+
+      function renderEolChart(perMaterialValue) {
+        const ctx = document.getElementById("eol-chart").getContext("2d");
+        const labels = Object.keys(perMaterialValue);
+        const values = labels.map(l => perMaterialValue[l]);
+
+        if (eolChartInstance) {
+          eolChartInstance.destroy();
+          eolChartInstance = null;
+        }
+
+        eolChartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: "Indicative EoL value (EUR)",
+              data: values,
+              backgroundColor: [
+                "rgba(59, 130, 246, 0.85)",
+                "rgba(96, 165, 250, 0.85)",
+                "rgba(37, 99, 235, 0.85)",
+                "rgba(56, 189, 248, 0.9)",
+                "rgba(129, 140, 248, 0.85)"
+              ],
+              borderColor: "rgba(15, 23, 42, 1)",
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (context) {
+                    const value = context.parsed.y || 0;
+                    return "EoL value: " + formatCurrency(value);
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: {
+                  display: false
+                },
+                ticks: {
+                  color: "rgba(209, 213, 219, 0.9)",
+                  maxRotation: 45,
+                  minRotation: 0
+                }
+              },
+              y: {
+                grid: {
+                  color: "rgba(55, 65, 81, 0.8)"
+                },
+                ticks: {
+                  color: "rgba(156, 163, 175, 0.9)",
+                  callback: function (val) {
+                    return val >= 1000 ? (val / 1000) + "k" : val;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function renderSummaryText(result) {
+        const el = document.getElementById("summary-text");
+        const score = result.disassemblyScore;
+        const value = result.totalEolValue;
+        const compCount = result.componentsCount;
+        const matCount = result.materialsCount;
+
+        let disassemblyLine = "";
+        if (score < 3) {
+          disassemblyLine = "The assembly relies predominantly on non-reversible or bonded connections. The calculated disassembly score indicates limited potential for selective dismantling without material loss.";
+        } else if (score < 7) {
+          disassemblyLine = "The assembly mixes reversible mechanical connections with bonded or rigid joints. The disassembly score points to a moderate potential for selective dismantling with targeted detailing improvements.";
+        } else {
+          disassemblyLine = "The assembly uses a high share of reversible mechanical or demountable connections. The calculated disassembly score suggests strong potential for selective dismantling and reuse of components.";
+        }
+
+        let valueLine = "";
+        if (value < 5000) {
+          valueLine = "The indicative end-of-life material value is modest, suggesting that recovery may be more about environmental performance and compliance than financial value.";
+        } else if (value < 20000) {
+          valueLine = "The indicative end-of-life material value is noticeable, which may justify more deliberate planning for logistics, sorting, and reuse scenarios.";
+        } else {
+          valueLine = "The indicative end-of-life material value is significant, making selective dismantling and high-quality sorting strategies particularly relevant for capturing residual value.";
+        }
+
+        let compositionLine = "";
+        if (matCount <= 3) {
+          compositionLine = "The assembly is composed of a relatively compact set of material families, which can simplify sorting pathways and documentation.";
+        } else if (matCount <= 6) {
+          compositionLine = "The assembly spans several material categories, balancing performance with an increased need for clear separation and labeling strategies.";
+        } else {
+          compositionLine = "The assembly includes a broad mix of material types, increasing the complexity of disassembly planning and the importance of clear digital documentation.";
+        }
+
+        el.innerHTML = "";
+        const p1 = document.createElement("p");
+        p1.textContent = disassemblyLine;
+        const p2 = document.createElement("p");
+        p2.textContent = valueLine;
+        const p3 = document.createElement("p");
+        p3.textContent = compositionLine + " The results above are for " + compCount + " components and " + matCount + " unique materials.";
+        el.appendChild(p1);
+        el.appendChild(p2);
+        el.appendChild(p3);
+      }
+
+      function renderInsights(result) {
+        const el = document.getElementById("insights-content");
+        const score = result.disassemblyScore;
+        const circ = result.circularityIndex;
+        const components = result.componentsCount;
+
+        const lines = [];
+
+        if (score >= 7) {
+          lines.push("Connections in this assembly are broadly compatible with reversible and staged dismantling strategies. Prioritising bolted, screwed, and clipped solutions appears to be effective.");
+        } else if (score >= 4) {
+          lines.push("The connection mix reflects a transition state between conventional and circular detailing. Replacing selected bonded or grouted joints with mechanical alternatives could raise the disassembly index.");
+        } else {
+          lines.push("The current connection schedule is dominated by rigid or bonded joints, which constrains disassembly options. Introducing mechanical fasteners in key layers would be a strong lever for improvement.");
+        }
+
+        if (circ >= 7.5) {
+          lines.push("The combined circularity index suggests that both connection strategy and indicative recovery value are aligned with circular design principles for this context.");
+        } else if (circ >= 4) {
+          lines.push("The circularity index indicates that there is meaningful progress toward circular outcomes, with clear room to refine material selection and connection detailing.");
+        } else {
+          lines.push("The circularity index is currently low, highlighting an opportunity to reconsider dominant material families, their recovery routes, and the reversibility of connections.");
+        }
+
+        if (components > 12) {
+          lines.push("The number of components is relatively high. Grouping similar layers and standardising details may simplify documentation and deconstruction planning.");
+        } else if (components > 0) {
+          lines.push("The current component granularity is manageable for early-stage scenario analysis. More detailed breakdowns can be introduced as geometry and detailing mature.");
+        }
+
+        el.innerHTML = lines.map(l => "<p>" + l + "</p>").join("");
+      }
+
+      // Generate report handler
+
+      function handleGenerateReport() {
+        const reportError = document.getElementById("report-error");
+        if (!currentComponents.length) {
+          reportError.textContent = "Add at least one component to the assembly before generating a circular report.";
+          reportError.style.display = "block";
+          return;
+        }
+        reportError.style.display = "none";
+
+        const result = calculateAssembly(currentComponents);
+        renderReport(result);
+      }
+
+      // Print
+
+      function setupPrint() {
+        const button = document.getElementById("print-report-btn");
+        const reportSection = document.getElementById("report-section");
+        button.addEventListener("click", () => {
+          reportSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(() => {
+            window.print();
+          }, 350);
+        });
+      }
+
+      // Data explorer rendering
+
+      function renderMaterialsTable() {
+        const tbody = document.getElementById("materials-table-body");
+        const searchInput = document.getElementById("materials-search");
+        const categoryFilter = document.getElementById("materials-category-filter");
+
+        const searchText = (searchInput.value || "").toLowerCase();
+        const category = categoryFilter.value || "";
+
+        const allMaterials = referenceMaterials.concat(customMaterials);
+
+        const filtered = allMaterials.filter(m => {
+          const matchesCategory = !category || m.category === category;
+          const matchesText =
+            !searchText ||
+            m.name.toLowerCase().includes(searchText) ||
+            m.category.toLowerCase().includes(searchText);
+          return matchesCategory && matchesText;
+        });
+
+        tbody.innerHTML = "";
+        filtered.forEach(m => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${m.name}</td>
+            <td>${m.category}</td>
+            <td class="align-right">${m.density_kg_m3.toFixed(0)}</td>
+            <td class="align-right">${m.price_eur_kg.toFixed(2)}</td>
+            <td class="align-right">${m.recyclability_score.toFixed(0)}</td>
+            <td>${m.source}</td>
+            <td>
+              <span class="label-ref ${m.origin === "user-custom" ? "label-custom" : ""}">
+                ${m.origin === "user-custom" ? "Custom" : "Reference"}
+              </span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderConnectionsTable() {
+        const tbody = document.getElementById("connections-table-body");
+        const searchInput = document.getElementById("connections-search");
+        const searchText = (searchInput.value || "").toLowerCase();
+
+        const allConnections = referenceConnections.concat(customConnections);
+
+        const filtered = allConnections.filter(c => {
+          return (
+            !searchText ||
+            c.name.toLowerCase().includes(searchText) ||
+            c.category.toLowerCase().includes(searchText)
+          );
+        });
+
+        tbody.innerHTML = "";
+        filtered.forEach(c => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${c.name}</td>
+            <td>${c.category}</td>
+            <td class="align-right">${c.reusability_factor.toFixed(2)}</td>
+            <td>${c.source}</td>
+            <td>
+              <span class="label-ref ${c.origin === "user-custom" ? "label-custom" : ""}">
+                ${c.origin === "user-custom" ? "Custom" : "Reference"}
+              </span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Custom material/connection creation
+
+      function setupCustomMaterialCreation() {
+        const btn = document.getElementById("add-custom-material-btn");
+        btn.addEventListener("click", () => {
+          const nameEl = document.getElementById("custom-material-name");
+          const catEl = document.getElementById("custom-material-category");
+          const denEl = document.getElementById("custom-material-density");
+          const priceEl = document.getElementById("custom-material-price");
+          const recEl = document.getElementById("custom-material-recyclability");
+
+          const name = nameEl.value.trim();
+          const category = catEl.value.trim();
+          const density = parseFloat(denEl.value);
+          const price = parseFloat(priceEl.value);
+          const recyclability = parseFloat(recEl.value);
+
+          if (!name || !category || !(density > 0) || !(price >= 0) || !(recyclability >= 1 && recyclability <= 10)) {
+            alert("Enter name, category, density, price, and recyclability (1–10) for the custom material.");
+            return;
+          }
+
+          const material = {
+            id: generateId("mat_custom"),
+            name,
+            category,
+            density_kg_m3: density,
+            price_eur_kg: price,
+            recyclability_score: recyclability,
+            source: "User defined (example only)",
+            origin: "user-custom"
+          };
+
+          customMaterials.push(material);
+          nameEl.value = "";
+          catEl.value = "";
+          denEl.value = "";
+          priceEl.value = "";
+          recEl.value = "";
+
+          populateMaterialSelect();
+          renderMaterialsTable();
+        });
+      }
+
+      function setupCustomConnectionCreation() {
+        const btn = document.getElementById("add-custom-connection-btn");
+        btn.addEventListener("click", () => {
+          const nameEl = document.getElementById("custom-connection-name");
+          const catEl = document.getElementById("custom-connection-category");
+          const reuseEl = document.getElementById("custom-connection-reusability");
+
+          const name = nameEl.value.trim();
+          const category = catEl.value.trim();
+          const reusability = parseFloat(reuseEl.value);
+
+          if (!name || !category || !(reusability >= 0 && reusability <= 1)) {
+            alert("Enter name, category, and a reusability factor between 0 and 1 for the custom connection.");
+            return;
+          }
+
+          const connection = {
+            id: generateId("conn_custom"),
+            name,
+            category,
+            reusability_factor: reusability,
+            source: "User defined (example only)",
+            origin: "user-custom"
+          };
+
+          customConnections.push(connection);
+          nameEl.value = "";
+          catEl.value = "";
+          reuseEl.value = "";
+
+          populateConnectionSelect();
+          renderConnectionsTable();
+        });
+      }
+
+      function setupDataExplorerFilters() {
+        document.getElementById("materials-search").addEventListener("input", renderMaterialsTable);
+        document.getElementById("materials-category-filter").addEventListener("change", renderMaterialsTable);
+        document.getElementById("connections-search").addEventListener("input", renderConnectionsTable);
+      }
+
+      // Projects (saved assemblies)
+
+      function renderProjectsList() {
+        const list = document.getElementById("projects-list");
+        const empty = document.getElementById("projects-empty");
+        list.innerHTML = "";
+
+        if (!savedAssemblies.length) {
+          empty.style.display = "block";
+          return;
+        }
+        empty.style.display = "none";
+
+        savedAssemblies.forEach(asm => {
+          const card = document.createElement("div");
+          card.className = "project-card";
+
+          const main = document.createElement("div");
+          main.className = "project-main";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "project-name";
+          nameEl.textContent = asm.name || "Unnamed assembly";
+
+          const metaEl = document.createElement("div");
+          metaEl.className = "project-meta";
+          const date = new Date(asm.createdAt);
+          metaEl.textContent = asm.region + " · " + date.toLocaleString();
+
+          main.appendChild(nameEl);
+          main.appendChild(metaEl);
+
+          const actions = document.createElement("div");
+          const loadBtn = document.createElement("button");
+          loadBtn.className = "button button-ghost button-sm";
+          loadBtn.textContent = "Load";
+          loadBtn.setAttribute("data-id", asm.id);
+          actions.appendChild(loadBtn);
+
+          card.appendChild(main);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+      }
+
+      function setupProjectLoading() {
+        const list = document.getElementById("projects-list");
+        list.addEventListener("click", (event) => {
+          const target = event.target;
+          if (target.tagName.toLowerCase() === "button" && target.getAttribute("data-id")) {
+            const id = target.getAttribute("data-id");
+            const assembly = savedAssemblies.find(a => a.id === id);
+            if (!assembly) return;
+
+            const nameEl = document.getElementById("assembly-name");
+            const regionEl = document.getElementById("assembly-region");
+
+            nameEl.value = assembly.name || "";
+            if (assembly.region) regionEl.value = assembly.region;
+
+            currentComponents = deepCopy(assembly.components || []);
+            renderComponents();
+
+            const result = calculateAssembly(currentComponents);
+            renderReport(result);
+
+            // Switch to calculator tab
+            document.querySelector(".tab[data-tab='tab-calculator']").click();
+          }
+        });
+      }
+
+      function setupAssemblySaving() {
+        const btn = document.getElementById("save-assembly-btn");
+        const statusEl = document.getElementById("save-assembly-status");
+        btn.addEventListener("click", () => {
+          const nameEl = document.getElementById("assembly-name");
+          const regionEl = document.getElementById("assembly-region");
+          const name = nameEl.value.trim();
+          const region = regionEl.value;
+
+          statusEl.classList.remove("error", "success");
+          statusEl.style.display = "block";
+
+          if (!name) {
+            statusEl.textContent = "Provide an assembly name before saving.";
+            statusEl.classList.add("error");
+            return;
+          }
+          if (!currentComponents.length) {
+            statusEl.textContent = "Add at least one component before saving the assembly.";
+            statusEl.classList.add("error");
+            return;
+          }
+
+          const calc = calculateAssembly(currentComponents);
+          const assembly = {
+            id: generateId("asm"),
+            name,
+            region,
+            components: deepCopy(currentComponents),
+            calculatedEolValue: calc.totalEolValue,
+            disassemblyScore: calc.disassemblyScore,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+
+          savedAssemblies.push(assembly);
+          renderProjectsList();
+
+          statusEl.textContent = "Assembly saved to this session. You can reload it from the Projects tab.";
+          statusEl.classList.add("success");
+        });
+      }
+
+      // Setup events
+
+      function setupCalculator() {
+        document.getElementById("add-component-btn").addEventListener("click", addComponentFromInputs);
+        setupAdvancedToggle();
+        setupComponentRemoval();
+        document.getElementById("generate-report-btn").addEventListener("click", handleGenerateReport);
+      }
+
+      // Initialisation
+
+      function init() {
+        setupTabs();
+        populateMaterialSelect();
+        populateConnectionSelect();
+        setupCalculator();
+        setupPrint();
+        renderComponents();
+
+        renderMaterialsTable();
+        renderConnectionsTable();
+        setupDataExplorerFilters();
+        setupCustomMaterialCreation();
+        setupCustomConnectionCreation();
+
+        renderProjectsList();
+        setupProjectLoading();
+        setupAssemblySaving();
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
